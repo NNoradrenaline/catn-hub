@@ -58,3 +58,14 @@ BOT_TEST=1 node test.js
 ```
 
 Runs the render, lookup, merge and admin-gate logic offline (no token or network needed).
+
+## Moderation
+
+Slash commands for your mods: `/ban` `/unban` `/kick` `/mute` `/unmute` `/warn` `/warnings` `/clearwarns`
+`/purge` `/slowmode` `/lockdown` `/unlock`. Each one shows only for members with the Discord permission it needs
+(Ban Members, Kick Members, Timeout Members, Manage Messages, Manage Channels). `/modsettings` (Manage Server)
+sets the log channel, DMing the reason, a staff role that can still talk in a lockdown, and auto-mute after N warnings.
+Settings and warnings are saved in `mod.json` next to the bot.
+
+The bot's role needs Ban Members, Kick Members, Timeout Members, Manage Messages, Manage Channels and Manage Roles,
+and must sit above the roles it should act on. Tests: `node mod.test.js`.
