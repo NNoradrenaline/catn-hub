@@ -347,4 +347,4 @@ async function handle(i) {
   }
 }
 
-module.exports = { SLASH, NAMES, handle, parseDuration, fmtDuration, blockReason, lockChannel, unlockChannel, settings, RUN, PERM };
+module.exports = { SLASH, NAMES, handle, parseDuration, fmtDuration, blockReason, lockChannel, unlockChannel, settings, save, RUN, PERM };

@@ -69,3 +69,9 @@ Settings and warnings are saved in `mod.json` next to the bot.
 
 The bot's role needs Ban Members, Kick Members, Timeout Members, Manage Messages, Manage Channels and Manage Roles,
 and must sit above the roles it should act on. Tests: `node mod.test.js`.
+
+## Roasts
+
+`/roast @someone` (anyone) and random roasts of people chatting in one channel: `/roastsettings on:True channel:#x every:60`
+(Manage Server). With `GROQ_API_KEY=...` in `.env` (free key from console.groq.com) the roasts come from Groq's AI;
+without it the bot uses built-in lines. `GROQ_MODEL` overrides the model. Tests: `node roast.test.js`.

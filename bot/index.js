@@ -27,7 +27,8 @@ const {
   escapeMarkdown,
   SlashCommandBuilder,
 } = require("discord.js");
-const mod = require("./mod.js"); // ban, mute, lockdown... gated by Discord permissions, not admin-only
+const mod = require("./mod.js");
+const roast = require("./roast.js"); // random + /roast roasts, Groq AI or built-in lines // ban, mute, lockdown... gated by Discord permissions, not admin-only
 // Accounts whose real username the bot never shows: every name goes through esc(), so mapping it there covers
 // cards, lists, boards, peers and titles. Lookups still accept the real name or the alias.
 const HIDDEN = { viperbmrumblez180266: "catnba (name hidden)", qqartix: "art (name hidden)", "artem_and321": "art (name hidden)" };
@@ -333,6 +334,7 @@ function helpEmbed() {
           name: "🛡️ Moderation (slash only, for anyone with the matching permission)",
           value: "`/ban` `/unban` `/kick` `/mute` `/unmute` `/warn` `/warnings` `/clearwarns` `/purge` `/slowmode` `/lockdown` `/unlock` · **`/modsettings`** — log channel, DMs, staff role, auto-mute",
         },
+        { name: "🔥 Roasts", value: "**`/roast @someone`** — anyone can use it · **`/roastsettings`** — random roasts of people chatting: on/off, channel, how often" },
         { name: "🛠️ Admin", value: "**`prune`** — drop stale accounts now · **`remove <exact name>`** — forget one account" },
         { name: "💡 Tips", value: "Typos are fine — I'll suggest the closest names. Join buttons answer privately, so only you see the script." },
         { name: "🐱 Fun", value: "**`meow`** — a random cat gif · **`hi`** — I say bye" }
@@ -777,10 +779,11 @@ const client = new Client({
 client.once(Events.ClientReady, (c) => {
   BOT_ICON = c.user.displayAvatarURL({ size: 128 });
   console.log("online as " + c.user.tag + " | db: " + (FIREBASE ? "firebase" : STATS_WEBHOOK ? "channel" : "local only") + " | admins only | farm dir: " + FARM_DIR);
-  c.application.commands.set(SLASH.concat(mod.SLASH).map((s) => s.toJSON())).then(
+  c.application.commands.set(SLASH.concat(mod.SLASH, roast.SLASH).map((s) => s.toJSON())).then(
     (cmds) => console.log("slash commands registered: " + cmds.size),
     (e) => console.error("slash register failed:", e.message)
   );
+  setInterval(() => roast.tick(c).catch((e) => console.error("roast tick:", e.message)), 60 * 1000);
   setInterval(() => summaryTick().catch((e) => console.error("summary tick:", e.message)), 60 * 1000);
   if (FIREBASE) {
     pruneStale();
@@ -897,6 +900,7 @@ async function handleCommand(word, rest) {
 
 client.on(Events.MessageCreate, async (msg) => {
   if (msg.author.bot) return;
+  roast.track(msg); // remembers who is chatting in the roast channel
   if (!isAdmin(msg)) return; // admins (and the owner) only
   const text = msg.content.trim().toLowerCase().replace(/^!\s*/, "").replace(/^catn\s+/, "");
   const word = text.split(/\s+/)[0] || "";
@@ -996,6 +1000,7 @@ client.on(Events.InteractionCreate, async (i) => {
   }
   if (!i.isChatInputCommand()) return;
   if (mod.NAMES.has(i.commandName)) return void mod.handle(i);
+  if (roast.NAMES.has(i.commandName)) return void roast.handle(i);
   if (!interactionIsAdmin(i)) return void i.reply({ content: "Admins only.", ephemeral: true }).catch(() => {});
   const { word, rest } = slashToText(i);
   const ephemeral = word === "join"; // the join script is for you, not the channel
