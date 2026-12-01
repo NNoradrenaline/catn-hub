@@ -148,7 +148,41 @@
     return out;
   }
 
-  const api = { encodeKey, applyEvent, isOnline, windowAlive, groupLayout, statusText, orderOutcome, newOrderId, ORDER_TIMEOUT, metricOf, gained, downtime };
+  // anonymous hub usage (stats/runs, one record per run): totals, live count, per-day runs and top lists
+  const LIVE_MS = 150000; // runs heartbeat every 60 s
+  function usage(runs, nowMs, days) {
+    days = days || 14;
+    const list = Object.values(runs && typeof runs === "object" ? runs : {}).filter((r) => r && typeof r === "object" && Number(r.st) > 0);
+    const DAY = 864e5, first = Math.floor(nowMs / DAY) - days + 1;
+    const perDay = Array.from({ length: days }, (_, i) => ({ t: (first + i) * DAY, runs: 0, players: new Set() }));
+    const by = { country: {}, exec: {}, game: {}, device: {}, script: {}, version: {}, lang: {} };
+    const add = (o, k) => { k = k == null || k === "" ? "?" : String(k); o[k] = (o[k] || 0) + 1; };
+    const players = new Set(), fresh = new Set(), live = new Set();
+    let liveRuns = 0, secs = 0, longest = 0, fps = 0, fpsN = 0, ping = 0, pingN = 0;
+    for (const r of list) {
+      const st = Number(r.st), t = Number(r.t) || st;
+      const sec = Math.max(0, Number(r.sec) || 0, (t - st) / 1000);
+      secs += sec;
+      longest = Math.max(longest, sec);
+      if (r.p) players.add(r.p);
+      if (r.p && Number(r.n) === 1) fresh.add(r.p);
+      if (nowMs - t < LIVE_MS) { liveRuns++; if (r.p) live.add(r.p); }
+      add(by.country, r.c); add(by.exec, r.x); add(by.game, r.gn); add(by.device, r.d); add(by.script, r.s || "none"); add(by.version, r.v); add(by.lang, r.l);
+      if (Number(r.fps) > 0) { fps += Number(r.fps); fpsN++; }
+      if (Number(r.ping) > 0) { ping += Number(r.ping); pingN++; }
+      const d = Math.floor(st / DAY) - first;
+      if (d >= 0 && d < days) { perDay[d].runs++; if (r.p) perDay[d].players.add(r.p); }
+    }
+    const top = (o) => Object.entries(o).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    const out = { runs: list.length, live: liveRuns, livePlayers: live.size, players: players.size, newPlayers: fresh.size,
+      hours: secs / 3600, avgMin: list.length ? secs / list.length / 60 : 0, longestMin: longest / 60,
+      fps: fpsN ? fps / fpsN : 0, ping: pingN ? ping / pingN : 0,
+      perDay: perDay.map((d) => ({ t: d.t, runs: d.runs, players: d.players.size })), top: {} };
+    for (const k of Object.keys(by)) out.top[k] = top(by[k]);
+    return out;
+  }
+
+  const api = { encodeKey, applyEvent, isOnline, windowAlive, groupLayout, statusText, orderOutcome, newOrderId, ORDER_TIMEOUT, metricOf, gained, downtime, usage, LIVE_MS };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.CatnCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

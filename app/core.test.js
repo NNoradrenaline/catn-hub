@@ -84,4 +84,27 @@ assert.deepStrictEqual(C.downtime(DS, 0, 20 * M, "a"), [[2 * M, 10 * M], [11 * M
 assert.deepStrictEqual(C.downtime(DS, 5 * M, 11 * M, "a"), [], "starts at the first sample in range");
 assert.deepStrictEqual(C.downtime([], 0, 20 * M, "a"), [], "no history, no downtime");
 
+// usage: totals, live, unique players, per-day buckets, top lists
+{
+  const DAY = 864e5, now = 100 * DAY + 3600e3;
+  const u = C.usage({
+    a: { p: "d1", c: "US", x: "Wave", d: "PC", gn: "ABA", s: "aba", v: "1.18.0", n: 1, st: now - 600e3, t: now - 30e3, sec: 540, fps: 60, ping: 80 },
+    b: { p: "d1", c: "US", x: "Wave", d: "PC", gn: "ABA", s: "", v: "1.18.0", n: 0, st: now - 2 * DAY, t: now - 2 * DAY + 1800e3, sec: 1800 },
+    c: { p: "d2", c: "BR", x: "Delta", d: "Mobile", gn: "FF", s: "ff", v: "1.17.6", n: 1, st: now - 40 * DAY, t: now - 40 * DAY + 60e3, sec: 60, fps: 30 },
+    junk: "x", bad: { p: "d3" },
+  }, now, 14);
+  assert.strictEqual(u.runs, 3);
+  assert.strictEqual(u.live, 1);
+  assert.strictEqual(u.players, 2);
+  assert.strictEqual(u.newPlayers, 2);
+  assert.strictEqual(Math.round(u.hours * 60), 41); // 9.5 (start to last heartbeat) + 30 + 1 minutes
+  assert.strictEqual(u.perDay.length, 14);
+  assert.strictEqual(u.perDay[13].runs, 1);
+  assert.strictEqual(u.perDay[11].runs, 1);
+  assert.deepStrictEqual(u.top.country[0], ["US", 2]);
+  assert.deepStrictEqual(u.top.script.map((x) => x[0]).sort(), ["aba", "ff", "none"]);
+  assert.strictEqual(u.fps, 45);
+  assert.strictEqual(C.usage(null, now).runs, 0);
+}
+
 console.log("core: all tests pass");

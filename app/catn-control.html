@@ -307,6 +307,13 @@ html.desk .login::before { content: ""; position: fixed; top: 0; left: 0; right:
 .bars.anim .bar { animation: grow .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 45ms); }
 @keyframes grow { from { transform: scaleX(0); } }
 .bar-v { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; min-width: 36px; }
+.cols { display: flex; align-items: flex-end; gap: 6px; height: 150px; padding-top: 18px; }
+.cols .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.cols .colbar { width: 100%; max-width: 34px; background: var(--accent, #7c6cff); border-radius: 3px 3px 0 0; min-height: 2px; position: relative; }
+.cols .colbar b { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; color: var(--sub); font-weight: 500; }
+.cols .col small { font-size: 10px; color: var(--sub); white-space: nowrap; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13px; }
+.kv span { color: var(--sub); }
 .stats-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 16px; }
 .view-in { animation: viewin .28s ease-out; }
 @keyframes viewin { from { opacity: 0; transform: translateY(6px); } }
@@ -781,7 +788,7 @@ function render() {
   held = false;
   const main = $("#main"), top = main.scrollTop;
   const fe = main.querySelector(".feed"), feTop = fe ? fe.scrollTop : 0;
-  main.innerHTML = ui.view === "acct" && ui.acct ? viewAccount() : ui.view === "boards" ? viewBoards() : ui.view === "leaderboard" ? viewLeaderboard() : ui.view === "stats" ? viewStats() : ui.view === "farm" ? viewFarm() : viewHome();
+  main.innerHTML = ui.view === "acct" && ui.acct ? viewAccount() : ui.view === "boards" ? viewBoards() : ui.view === "leaderboard" ? viewLeaderboard() : ui.view === "stats" ? viewStats() : ui.view === "usage" ? viewUsage() : ui.view === "farm" ? viewFarm() : viewHome();
   const vk = ui.view + "|" + (ui.acct || "");
   if (vk !== lastView) { lastView = vk; if (main.firstElementChild && !calm) main.firstElementChild.classList.add("view-in"); }
   animateNums(main);
@@ -794,6 +801,7 @@ function renderSide() {
   $("#nav").innerHTML =
     `<button class="${ui.view === "home" ? "on" : ""}" data-go="home">${ICON.home}Overview</button>` +
     `<button class="${ui.view === "stats" ? "on" : ""}" data-go="stats">${ICON.chart}Stats</button>` +
+    `<button class="${ui.view === "usage" ? "on" : ""}" data-go="usage">${ICON.chart}Usage</button>` +
     `<button class="${ui.view === "farm" ? "on" : ""}" data-go="farm">${ICON.farm}Duo farm</button>` +
     `<button class="${ui.view === "leaderboard" ? "on" : ""}" data-go="leaderboard">${ICON.medal}Leaderboard</button>` +
     `<button class="${ui.view === "boards" ? "on" : ""}" data-go="boards">${ICON.trophy}Global boards</button>`;
@@ -914,6 +922,68 @@ function viewStats() {
         ${games.length ? barsHTML(games.map(([gn, v]) => ({ label: `<span>${esc(gn)}</span>`, v })), "games") : `<div class="dim" style="font-size:13px">No accounts online.</div>`}</div>
     </div></div>`;
 }
+
+// ---------- usage: anonymous records every Catn Hub run sends to stats/runs ----------
+let usageRuns = null, usageErr = "";
+function demoRuns() {
+  const out = {}, now = Date.now(), cs = ["US", "BR", "PH", "GB", "DE", "MX", "ID", "VN"], xs = ["Wave", "Delta", "Swift", "Xeno", "Velocity"];
+  for (let i = 0; i < 260; i++) {
+    const st = now - Math.random() * 14 * 864e5, sec = Math.round(60 + Math.random() * 5400), live = i < 9;
+    out["r" + i] = { p: "d" + Math.floor(Math.random() * 120), c: cs[i % cs.length], x: xs[(i * 7) % xs.length], d: i % 4 ? "PC" : "Mobile",
+      gn: ["Anime Battle Arena", "Funky Friday", "Basically FNF: Remix"][i % 3], s: ["aba", "ff", "bfnf", ""][i % 4], v: i % 5 ? "1.18.0" : "1.17.6",
+      l: "en-us", n: i % 3 ? 0 : 1, st: live ? now - sec * 1000 : st, t: live ? now - 20000 : st + sec * 1000, sec, fps: 40 + (i % 30), ping: 60 + (i % 90) };
+  }
+  return out;
+}
+async function pollUsage() {
+  try {
+    if (DEMO) usageRuns = demoRuns();
+    else { const r = await fetch(DB + "stats/runs.json"); if (!r.ok) throw new Error("HTTP " + r.status); usageRuns = (await r.json()) || {}; }
+    usageErr = "";
+  } catch (e) { usageErr = String(e.message || e); }
+  if (ui.view === "usage") schedule();
+}
+const regionName = (() => { let dn = null; try { dn = new Intl.DisplayNames(["en"], { type: "region" }); } catch {} return (c) => { try { return (c && c !== "?" && dn && dn.of(c)) || c || "?"; } catch { return c || "?"; } }; })();
+const mins = (m) => m >= 60 ? (m / 60).toFixed(1) + " h" : Math.round(m) + " min";
+function viewUsage() {
+  const head = `<div class="head"><div class="grow"><h1>Usage</h1><p>Everyone who runs Catn Hub, anonymous: no names or user IDs, one random ID per device. Updates every 30 seconds.</p></div></div>`;
+  if (!usageRuns) return `<div class="wrap">${head}<div class="panel dim" style="font-size:13px">${usageErr ? "Couldn't load the stats: " + esc(usageErr) : "Loading…"}</div></div>`;
+  const u = C.usage(usageRuns, Date.now(), 14);
+  const tile = (id, label, v, dec, title) => `<div class="stat"${title ? ` title="${esc(title)}"` : ""}><small>${label}</small>${numHTML("us-" + id, v, dec)}</div>`;
+  const maxDay = Math.max(1, ...u.perDay.map((d) => d.runs));
+  const day = (t) => new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
+  const cols = `<div class="cols">${u.perDay.map((d) => `<div class="col" title="${day(d.t)}: ${d.runs} runs, ${d.players} players"><div class="colbar" style="height:${d.runs / maxDay * 100}%">${d.runs ? `<b>${d.runs}</b>` : ""}</div><small>${new Date(d.t).getDate()}</small></div>`).join("")}</div>`;
+  const panel = (title, rows, key, label) => `<div class="panel"><div class="panel-h"><h3>${title}</h3></div>${rows.length
+    ? barsHTML(rows.slice(0, 8).map(([k, v]) => ({ label: `<span>${esc(label ? label(k) : k)}</span>`, v })), "us-" + key)
+    : `<div class="dim" style="font-size:13px">Nothing yet.</div>`}</div>`;
+  const scriptName = (k) => ({ aba: "Anime Battle Arena", ff: "Funky Friday", bfnf: "Basically FNF", mmm: "Monday Morning Misery", cfae: "CFAE", mines: "Minesweeper", none: "Hub only" })[k] || k;
+  return `<div class="wrap">${head}
+    <div class="stats">
+      ${tile("live", "Live now", u.live, 0, u.livePlayers + " devices")}
+      ${tile("runs", "All runs", u.runs)}
+      ${tile("players", "Players", u.players, 0, "Unique devices")}
+      ${tile("hours", "Hours in game", u.hours, 1)}
+      ${tile("new", "New players", u.newPlayers, 0, "Devices whose first run was recorded")}
+      ${tile("avg", "Avg session (min)", u.avgMin, 1)}
+    </div>
+    <div class="panel"><div class="panel-h"><h3>Runs per day</h3><span class="big">last 14 days</span></div>${cols}</div>
+    <div class="stats-2">
+      ${panel("Countries", u.top.country, "country", regionName)}
+      ${panel("Games", u.top.game, "game")}
+      ${panel("Executors", u.top.exec, "exec")}
+      ${panel("Scripts loaded", u.top.script, "script", scriptName)}
+      ${panel("Devices", u.top.device, "device")}
+      ${panel("Hub versions", u.top.version, "version")}
+      <div class="panel"><div class="panel-h"><h3>Sessions</h3></div><div class="kv">
+        <span>Longest session</span><b>${mins(u.longestMin)}</b>
+        <span>Average FPS</span><b>${u.fps ? Math.round(u.fps) : "–"}</b>
+        <span>Average ping</span><b>${u.ping ? Math.round(u.ping) + " ms" : "–"}</b>
+        <span>Countries</span><b>${u.top.country.filter(([k]) => k !== "?").length}</b>
+        <span>Languages</span><b>${u.top.lang.filter(([k]) => k !== "?").length}</b>
+      </div></div>
+    </div></div>`;
+}
+pollUsage(); setInterval(pollUsage, 30000);
 
 // ---------- duo farm: the watchdog's control.json / status.json, through the app's bridge ----------
 let farm = null, farmAlerted = {};
