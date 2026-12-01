@@ -3,7 +3,7 @@
 the hub (picks the right script for whatever game you're in):
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/NNoradrenaline/catn-hub/main/dist/catn_hub.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/NNoradrenaline/catn-hub/main/dist/catn.lua"))()
 ```
 
 or just one game, no hub:

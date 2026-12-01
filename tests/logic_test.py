@@ -4,7 +4,7 @@ import os, lupa
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 read = lambda p: open(os.path.join(HERE, '..', 'dist', p), encoding='utf-8').read().replace('\r\n', '\n')
-ff, hub = read('games/ff.lua'), read('catn_hub.lua')
+ff, hub = read('games/ff.lua'), read('catn.lua')
 
 
 def cut(src, start, end):

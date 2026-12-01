@@ -4,7 +4,7 @@ import json, os, re, lupa
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ui = open(os.path.join(HERE, '..', 'dist', 'ui.lua'), encoding='utf-8').read().replace('\r\n', '\n')
-start = ui.index('-- Catn Control: mirrors every window')
+start = ui.index('local Remote' + chr(10) + 'do')
 bridge = ui[start:ui.index('local function convert(o)', start)]
 
 L = lupa.LuaRuntime(unpack_returned_tuples=True)

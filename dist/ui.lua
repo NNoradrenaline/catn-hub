@@ -1,4 +1,3 @@
--- catn hub ui (onyx)
 local Vanta = (function(...)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -8,7 +7,6 @@ local CoreGui = game:GetService("CoreGui")
 local plr = Players.LocalPlayer
 local unpack = table.unpack or unpack
 
--- Onyx: the compact Catn Hub interface. Same calls as the old Vanta library, so every script keeps working.
 local Vanta = {Version = "onyx-1.0"}
 local U = {}
 
@@ -1866,7 +1864,6 @@ function fs.write(path, data)
 end
 Vanta.fs = fs
 
--- Inter, cached in the executor's workspace; Builder Sans until it's ready
 local fontTried = false
 local function loadFonts()
     if fontTried then return end
@@ -1913,7 +1910,6 @@ Vanta.Themes, Vanta.Accents = {}, ACCENTS
 function Vanta.ThemeActive() return false end
 function Vanta.ThemeList() return {"Onyx"} end
 
----------------------------------------------------------------- notifications
 local TYPE_COLOR = {Success = C.Good, Warning = C.Warn, Error = C.Bad}
 function U.notify(win, opts)
     opts = opts or {}
@@ -1952,7 +1948,6 @@ function Vanta.Notify(selfOrVanta, opts)
     if selfOrVanta == Vanta then U.notify(nil, opts) else U.notify(selfOrVanta, opts) end
 end
 
----------------------------------------------------------------- launcher bar (one pill per window, top centre)
 local function launcher()
     local bar = SH.launcher
     if bar and bar.Parent then return bar end
@@ -1963,7 +1958,6 @@ local function launcher()
     return bar
 end
 
----------------------------------------------------------------- window
 local Window = {}
 Window.__index = Window
 local Tab, Section = {}, {}
@@ -2133,7 +2127,6 @@ function Vanta:Window(opts)
     self.Root, self.Body, self.Content = root, root, root
     self.Scale = new("UIScale", {Scale = 1, Parent = root})
 
-    -- sidebar
     local side = new("Frame", {BackgroundColor3 = C.Side, Size = UDim2.new(0, SIDE_W, 1, 0), Parent = root}, {corner(8)})
     new("Frame", {BackgroundColor3 = C.Side, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 8, 1, 0), Parent = side})
     new("Frame", {BackgroundColor3 = C.Stroke, Position = UDim2.new(0, SIDE_W, 0, 0), Size = UDim2.new(0, 1, 1, 0), Parent = root})
@@ -2170,7 +2163,6 @@ function Vanta:Window(opts)
         Size = UDim2.new(1, -48, 0, 12), Parent = foot})
     table.insert(self.Redraws, function() keyHint.Text = "Menu key: " .. keyName(self.Key) end)
 
-    -- top bar of the content area
     local top = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(SIDE_W + 1, 0), Size = UDim2.new(1, -SIDE_W - 1, 0, TOP_H), Parent = root})
     new("Frame", {BackgroundColor3 = C.Stroke, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 1), Parent = top})
     self.PageTitle = text({Text = "", FontFace = F.SemiBold, TextSize = 13, Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -90, 0, 14), Parent = top})
@@ -2195,7 +2187,6 @@ function Vanta:Window(opts)
     self.Results = new("ScrollingFrame", {BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), Visible = false,
         AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 2, ScrollBarImageColor3 = C.Muted, Parent = self.Pages}, {list(2), pad(12, 12, 10, 10)})
 
-    -- dragging (sidebar brand and top bar), resize grip
     local function moved()
         self.Spot = {x = root.Position.X.Offset, y = root.Position.Y.Offset}
         self:_save()
@@ -2221,7 +2212,6 @@ function Vanta:Window(opts)
         for _, t in ipairs(self.Tabs) do t:_balance() end
     end))
 
-    -- fit to small screens
     local function fit()
         local cam = workspace.CurrentCamera
         if not cam then return end
@@ -2234,7 +2224,6 @@ function Vanta:Window(opts)
     end
     fit()
 
-    -- keys: menu key, Ctrl+K search, script keybinds
     table.insert(self.Conns, UserInputService.InputBegan:Connect(function(input, processed)
         if self.Destroyed or self.Listening then return end
         if UserInputService:GetFocusedTextBox() then return end
@@ -2249,7 +2238,6 @@ function Vanta:Window(opts)
         end
     end))
 
-    -- launcher pill
     local pill = new("TextButton", {Text = "", AutoButtonColor = false, BackgroundColor3 = C.Side, Size = UDim2.fromOffset(0, 24),
         AutomaticSize = Enum.AutomaticSize.X, Parent = launcher()}, {corner(5), stroke(), pad(9, 9, 0, 0),
         list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center)})
@@ -2276,7 +2264,6 @@ function Vanta:Window(opts)
         end)
     end
 
-    -- search
     self.SearchBox:GetPropertyChangedSignal("Text"):Connect(function() self:_search(self.SearchBox.Text) end)
 
     if opts.Settings ~= false then task.defer(function() if not self.Destroyed then self:_settingsTab() end end) end
@@ -2443,7 +2430,6 @@ function Window:Dialog(opts)
     return {Close = close}
 end
 
----------------------------------------------------------------- sections and rows
 function Tab:Section(name, opts)
     opts = opts or {}
     local win = self.Window
@@ -2466,7 +2452,6 @@ function Tab:Section(name, opts)
     return sec
 end
 
--- one column until the page is wide enough for two
 function Tab:_balance()
     local w = self.Page.AbsoluteSize.X / math.max(self.Window.Scale.Scale, 0.01)
     local two = w >= 600 and #self.Sections > 1
@@ -2492,10 +2477,9 @@ local function defaultSection(tab)
     return tab.Default
 end
 
--- a row: label (+ desc, + tag) on the left, the control on the right; grows with its description
 local function row(sec, h, rightW, opts)
     sec.Rows = sec.Rows + 1
-    -- only text rows auto-size; control rows follow their label's height (controls are centred by scale, which AutomaticSize handles badly)
+
     local f = new("Frame", {BackgroundColor3 = C.Hover, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h),
         AutomaticSize = h == 0 and Enum.AutomaticSize.Y or Enum.AutomaticSize.None, LayoutOrder = sec.Rows, Parent = sec.Content})
     sec.LastRow = f
@@ -2675,7 +2659,7 @@ function Section:Dropdown(opts)
     local chev = icon(sel, "chevron-down", 11, C.Muted, {AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0)})
     local body = new("Frame", {BackgroundTransparency = 1, Position = UDim2.fromOffset(12, ROW_H), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
         Visible = false, Parent = f}, {list(4)})
-    -- the row's label holder must not sit on top of the list
+
     local holder = f:FindFirstChildOfClass("Frame")
     holder.AutomaticSize, holder.Size = Enum.AutomaticSize.None, UDim2.new(1, -164, 0, ROW_H)
     local desc = holder:FindFirstChildWhichIsA("TextLabel", false)
@@ -3077,8 +3061,6 @@ local Vanta = ...
 local BPUI = {}
 local lastWindow
 
--- Catn Control: mirrors every window's controls to the owner's app and applies the app's orders.
--- Always on; the Settings tab says so. Only the owner's login can write orders (DB rules).
 local Remote
 do
     local HttpService = game:GetService("HttpService")
@@ -3109,8 +3091,6 @@ do
     end
     local function me() return Remote.key(Players.LocalPlayer.Name) end
 
-    -- orders still to run, oldest first: newer than this script's start (so a hop or rejoin never replays),
-    -- at most 60 s old, and not run before
     function Remote.pick(orders, start, now, done)
         local out = {}
         for id, o in pairs(type(orders) == "table" and orders or {}) do
@@ -3256,7 +3236,6 @@ do
     end
 end
 
--- records a control so the app can show and change it
 local function reg(sec, kind, o, obj)
     local win = sec.win
     if not (win and win._ctl) or type(obj) ~= "table" then return obj end
@@ -3380,8 +3359,7 @@ BPUI.Windows = {}
 
 function BPUI:CreateWindow(o)
     o = o or {}
-    -- a hub can set BPUI.DefaultStartClosed: the windows of the games it loads then start closed,
-    -- unless the game's own script says otherwise
+
     if o.StartClosed == nil and type(BPUI.DefaultStartClosed) == "function" then
         local okClosed, closed = pcall(BPUI.DefaultStartClosed)
         o.StartClosed = okClosed and closed == true
