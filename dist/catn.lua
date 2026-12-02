@@ -3355,6 +3355,7 @@ function Window:Notify(o) self.v:Notify(o) end
 function Window:Destroy() self.v:Destroy() end
 function Window:Toggle() self.v:Toggle() end
 function Window:SetOpen(v) self.v:SetOpen(v) end
+function Window:Hide() self.v:SetOpen(false) end
 
 BPUI.Windows = {}
 
